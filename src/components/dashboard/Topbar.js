@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
+import { useDashboardTheme } from "@/components/dashboard/ThemeProvider";
 import {
   Menu,
   Sun,
@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 
 export default function Topbar({ onOpenMobile, title = "Dashboard" }) {
   const { user, logout } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme } = useDashboardTheme();
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/85 px-4 backdrop-blur-md sm:px-6">

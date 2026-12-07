@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Send, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FloatingInput, FloatingTextarea } from "@/components/ui/floating-input";
@@ -31,6 +31,11 @@ export default function EnquiryForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const startedAtRef = useRef(0);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,17 +45,19 @@ export default function EnquiryForm({
 
     try {
       let res;
+      const formStartedAt = startedAtRef.current || Date.now();
       if (showAttachment && file) {
         const fd = new FormData();
         fd.append("sourceType", sourceType);
         Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+        fd.append("formStartedAt", String(formStartedAt));
         fd.append("attachment", file);
         res = await fetch("/api/enquiries", { method: "POST", body: fd });
       } else {
         res = await fetch("/api/enquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sourceType, ...form }),
+          body: JSON.stringify({ sourceType, ...form, formStartedAt }),
         });
       }
 
@@ -101,18 +108,22 @@ export default function EnquiryForm({
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {/* Honeypot field hidden from human users */}
-          <input
-            type="text"
-            tabIndex={-1}
-            autoComplete="off"
+          {/* Honeypot field positioned offscreen for bot detection */}
+          <div
             aria-hidden="true"
-            value={form.websiteTrap}
-            onChange={(e) =>
-              setForm((p) => ({ ...p, websiteTrap: e.target.value }))
-            }
-            className="hidden"
-          />
+            className="pointer-events-none absolute -left-[9999px] h-px w-px overflow-hidden opacity-0"
+          >
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="new-password"
+              value={form.websiteTrap}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, websiteTrap: e.target.value }))
+              }
+            />
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FloatingInput

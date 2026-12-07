@@ -282,14 +282,22 @@ export default function VendorsManagerPage() {
                 render: (row) => (
                   <div className="flex items-center gap-3">
                     {row.logo && (
-                      <>
+                      <div
+                        className={`flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border p-1 ${
+                          /1782113463_b3b45a9487086/i.test(row.logo)
+                            ? "bg-[#0c2747]"
+                            : /1782122845_logo\.png/i.test(row.logo)
+                              ? "bg-[#1e314d]"
+                              : "bg-white"
+                        }`}
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={row.logo}
                           alt={row.businessName}
-                          className="h-10 w-10 rounded-lg border border-border object-cover"
+                          className="max-h-full max-w-full object-contain"
                         />
-                      </>
+                      </div>
                     )}
                     <div>
                       <p className="font-semibold text-foreground">

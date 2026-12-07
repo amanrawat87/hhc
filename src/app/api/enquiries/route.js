@@ -3,6 +3,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { sendEnquiryNotificationEmail } from "@/lib/email";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { detectSpamSubmission, sanitizePlainText } from "@/lib/spamGuard";
 import { isUploadFile, uploadFile } from "@/lib/upload";
 import Enquiry from "@/models/Enquiry";
 import GlobalSetting from "@/models/GlobalSetting";
@@ -32,6 +33,8 @@ const enquirySchema = z.object({
   message: z.string().trim().max(3000).optional().default(""),
   meta: z.record(z.string(), z.any()).optional().default({}),
   websiteTrap: z.string().optional().default(""), // Honeypot anti-spam field
+  website: z.string().optional().default(""), // Alias honeypot field
+  formStartedAt: z.union([z.number(), z.string()]).optional(),
 });
 
 export async function POST(request) {
@@ -78,8 +81,15 @@ export async function POST(request) {
     }
 
     // Silent honeypot drop for bots
-    if (rawPayload.websiteTrap) {
-      return NextResponse.json({ ok: true, id: "accepted" }, { status: 201 });
+    if (rawPayload.websiteTrap || rawPayload.website) {
+      return NextResponse.json(
+        {
+          ok: true,
+          id: "accepted",
+          message: "Thank you! Your submission has been received by Happy Hotelier Club.",
+        },
+        { status: 201 }
+      );
     }
 
     const parsed = enquirySchema.safeParse(rawPayload);
@@ -90,10 +100,57 @@ export async function POST(request) {
       );
     }
 
+    const spam = detectSpamSubmission({
+      identityFields: [
+        parsed.data.name,
+        parsed.data.company,
+        parsed.data.designation,
+        parsed.data.city,
+        parsed.data.state,
+        parsed.data.subject,
+      ],
+      bodyFields: [parsed.data.message],
+      email: parsed.data.email,
+      honeypot: parsed.data.websiteTrap || parsed.data.website,
+      startedAt: parsed.data.formStartedAt,
+    });
+
+    if (spam.isSpam) {
+      if (spam.silentDrop) {
+        return NextResponse.json(
+          {
+            ok: true,
+            id: "accepted",
+            message: "Thank you! Your submission has been received by Happy Hotelier Club.",
+          },
+          { status: 201 }
+        );
+      }
+      return NextResponse.json(
+        { error: spam.reason || "Submission blocked by spam filter." },
+        { status: 400 }
+      );
+    }
+
     await connectDB();
-    const { websiteTrap: _, ...docFields } = parsed.data;
-    const created = await Enquiry.create({
+    const {
+      websiteTrap: _,
+      website: _w,
+      formStartedAt: _started,
+      ...docFields
+    } = parsed.data;
+    const sanitizedFields = {
       ...docFields,
+      name: sanitizePlainText(docFields.name),
+      company: sanitizePlainText(docFields.company),
+      designation: sanitizePlainText(docFields.designation),
+      city: sanitizePlainText(docFields.city),
+      state: sanitizePlainText(docFields.state),
+      subject: sanitizePlainText(docFields.subject),
+      message: sanitizePlainText(docFields.message),
+    };
+    const created = await Enquiry.create({
+      ...sanitizedFields,
       attachmentUrl,
       status: "new",
     });
@@ -103,7 +160,7 @@ export async function POST(request) {
       .lean();
 
     sendEnquiryNotificationEmail({
-      ...docFields,
+      ...sanitizedFields,
       recipientOverride: setting?.enquiryNotifyEmail,
     }).catch(() => {});
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { sendEnquiryNotificationEmail } from "@/lib/email";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { detectSpamSubmission, sanitizePlainText } from "@/lib/spamGuard";
 import Vendor from "@/models/Vendor";
 import VendorReview from "@/models/VendorReview";
 import VendorRequirement from "@/models/VendorRequirement";
@@ -13,6 +14,8 @@ const reviewSchema = z.object({
   stars: z.coerce.number().int().min(1).max(5),
   name: z.string().trim().min(2).max(100),
   review: z.string().trim().min(5).max(1500),
+  websiteTrap: z.string().optional().default(""),
+  formStartedAt: z.union([z.number(), z.string()]).optional(),
 });
 
 const requirementSchema = z.object({
@@ -21,6 +24,8 @@ const requirementSchema = z.object({
   email: z.string().trim().email().max(160),
   mobile: z.string().trim().min(7).max(20),
   requirement: z.string().trim().min(5).max(2000),
+  websiteTrap: z.string().optional().default(""),
+  formStartedAt: z.union([z.number(), z.string()]).optional(),
 });
 
 const reactionSchema = z.object({
@@ -62,12 +67,27 @@ export async function POST(request, context) {
           { status: 400 }
         );
       }
+      const spam = detectSpamSubmission({
+        identityFields: [parsed.data.name],
+        bodyFields: [parsed.data.review],
+        honeypot: parsed.data.websiteTrap,
+        startedAt: parsed.data.formStartedAt,
+      });
+      if (spam.isSpam) {
+        if (spam.silentDrop) {
+          return NextResponse.json(
+            { ok: true, message: "Thank you! Review submitted for approval." },
+            { status: 201 }
+          );
+        }
+        return NextResponse.json({ error: spam.reason }, { status: 400 });
+      }
       await VendorReview.create({
         vendorId: vendor._id,
         vendorLegacyId: vendor.legacyId || 0,
         stars: parsed.data.stars,
-        name: parsed.data.name,
-        review: parsed.data.review,
+        name: sanitizePlainText(parsed.data.name),
+        review: sanitizePlainText(parsed.data.review),
         status: "pending",
       });
       return NextResponse.json(
@@ -84,23 +104,41 @@ export async function POST(request, context) {
           { status: 400 }
         );
       }
+      const spam = detectSpamSubmission({
+        identityFields: [parsed.data.name],
+        bodyFields: [parsed.data.requirement],
+        email: parsed.data.email,
+        honeypot: parsed.data.websiteTrap,
+        startedAt: parsed.data.formStartedAt,
+      });
+      if (spam.isSpam) {
+        if (spam.silentDrop) {
+          return NextResponse.json(
+            { ok: true, message: "Requirement sent! Our vendor team will respond shortly." },
+            { status: 201 }
+          );
+        }
+        return NextResponse.json({ error: spam.reason }, { status: 400 });
+      }
+      const cleanName = sanitizePlainText(parsed.data.name);
+      const cleanReq = sanitizePlainText(parsed.data.requirement);
       await VendorRequirement.create({
         vendorId: vendor._id,
         vendorLegacyId: vendor.legacyId || 0,
         vendorName: vendor.businessName,
-        name: parsed.data.name,
+        name: cleanName,
         email: parsed.data.email,
         mobile: parsed.data.mobile,
-        requirement: parsed.data.requirement,
+        requirement: cleanReq,
         status: "new",
       });
 
       sendEnquiryNotificationEmail({
         sourceType: `Vendor RFQ (${vendor.businessName})`,
-        name: parsed.data.name,
+        name: cleanName,
         email: parsed.data.email,
         phone: parsed.data.mobile,
-        message: parsed.data.requirement,
+        message: cleanReq,
       }).catch(() => {});
 
       return NextResponse.json(

@@ -54,8 +54,13 @@ function LoginForm() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#07182e] via-[#0c2d54] to-[#040f1d] px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-card/95 p-8 shadow-2xl backdrop-blur-xl">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-md">
-            HHC
+          <div className="mx-auto mb-4 inline-flex items-center justify-center rounded-2xl border border-slate-200/80 bg-white px-4 py-2 shadow-md">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/uploads/legacy/logo.png"
+              alt="Happy Hotelier Club"
+              className="h-10 w-auto object-contain"
+            />
           </div>
           <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
             Admin CMS Portal

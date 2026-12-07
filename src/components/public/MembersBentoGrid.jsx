@@ -174,6 +174,17 @@ export default function MembersBentoGrid({ members = [] }) {
             );
           })}
         </div>
+
+        {/* Bottom Centered Directory CTA */}
+        <div className="mt-8 flex justify-center">
+          <ActionButton
+            href="/our-proud-members"
+            variant="primary"
+            data-bento-bottom-cta
+          >
+            Full Directory
+          </ActionButton>
+        </div>
       </div>
     </section>
   );

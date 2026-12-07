@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { detectSpamSubmission, sanitizePlainText } from "@/lib/spamGuard";
 import BlogPost from "@/models/BlogPost";
 import BlogComment from "@/models/BlogComment";
 import { logError } from "@/lib/logger";
@@ -10,6 +11,8 @@ const commentSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(100),
   email: z.string().trim().email("Valid email is required.").max(160),
   message: z.string().trim().min(4, "Comment must be at least 4 characters.").max(1500),
+  websiteTrap: z.string().optional().default(""),
+  formStartedAt: z.union([z.number(), z.string()]).optional(),
 });
 
 export async function POST(request, context) {
@@ -37,6 +40,23 @@ export async function POST(request, context) {
       );
     }
 
+    const spam = detectSpamSubmission({
+      identityFields: [parsed.data.name],
+      bodyFields: [parsed.data.message],
+      email: parsed.data.email,
+      honeypot: parsed.data.websiteTrap,
+      startedAt: parsed.data.formStartedAt,
+    });
+    if (spam.isSpam) {
+      if (spam.silentDrop) {
+        return NextResponse.json(
+          { ok: true, message: "Comment submitted for moderation." },
+          { status: 201 }
+        );
+      }
+      return NextResponse.json({ error: spam.reason }, { status: 400 });
+    }
+
     await connectDB();
     const post = await BlogPost.findOne({ slug, status: "active" }).lean();
     if (!post) {
@@ -47,9 +67,9 @@ export async function POST(request, context) {
       blogPostId: post._id,
       blogLegacyId: post.legacyId || 0,
       blogSlug: post.slug,
-      name: parsed.data.name,
+      name: sanitizePlainText(parsed.data.name),
       email: parsed.data.email,
-      message: parsed.data.message,
+      message: sanitizePlainText(parsed.data.message),
       status: "pending",
     });
 

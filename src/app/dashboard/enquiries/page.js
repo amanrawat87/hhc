@@ -283,7 +283,7 @@ export default function EnquiriesPage() {
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/30 p-3">
                 <div>
                   <span className="text-xs text-muted-foreground">Email</span>
-                  <p className="font-medium">{activeEnquiry.email}</p>
+                  <p className="font-medium break-all">{activeEnquiry.email}</p>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">Phone</span>
@@ -291,11 +291,11 @@ export default function EnquiriesPage() {
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">Company</span>
-                  <p className="font-medium">{activeEnquiry.company || "—"}</p>
+                  <p className="font-medium break-words">{activeEnquiry.company || "—"}</p>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">City</span>
-                  <p className="font-medium">{activeEnquiry.city || "—"}</p>
+                  <p className="font-medium break-words">{activeEnquiry.city || "—"}</p>
                 </div>
               </div>
               {activeEnquiry.message && (
@@ -303,7 +303,7 @@ export default function EnquiriesPage() {
                   <span className="text-xs font-semibold text-muted-foreground">
                     Message
                   </span>
-                  <p className="mt-1 whitespace-pre-wrap rounded-xl border border-border p-3">
+                  <p className="mt-1 whitespace-pre-wrap break-words rounded-xl border border-border p-3">
                     {activeEnquiry.message}
                   </p>
                 </div>

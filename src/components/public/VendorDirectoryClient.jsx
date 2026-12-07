@@ -3,7 +3,6 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight,
   Calendar,
   ChevronRight,
   Clock,
@@ -414,14 +413,6 @@ export default function VendorDirectoryClient({
                   <span className="text-xs text-slate-500">
                     Verified Preferred Supplier · HHC B2B Directory
                   </span>
-                  <Link
-                    href={`/vendors/${activeProductVendor.slug}`}
-                    onClick={() => setActiveProductVendor(null)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0b7ef3] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0867c9]"
-                  >
-                    <span>Open Full Supplier Page</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
                 </div>
               </>
             )}

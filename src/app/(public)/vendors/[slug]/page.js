@@ -372,14 +372,10 @@ export default async function VendorDetailPage({ params }) {
         </div>
       </section>
 
-      {/* 2. Hero Banner Slider Showcase (Dedicated Banners or Cover Feature) */}
+      {/* 2. Hero Banner Slider Showcase (Rendered only when banners exist) */}
       <VendorBannerHero
         banners={activeBanners}
-        coverImage={vendor.coverImage || ""}
         businessName={vendor.businessName}
-        tagline={cleanStepText(vendor.tagline || vendor.subcategoryName || "")}
-        tier={tier}
-        cityName={vendor.cityName || ""}
       />
 
       {/* 3. About Partner Editorial Two-Column Feature */}

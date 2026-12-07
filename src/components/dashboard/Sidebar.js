@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -209,6 +209,7 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const { hasPermission } = useAuth();
+  const [brandLogo, setBrandLogo] = useState("/uploads/legacy/logo.png");
   const [openGroups, setOpenGroups] = useState({
     overview: true,
     cms: true,
@@ -217,6 +218,21 @@ export default function Sidebar({
     commerce: true,
     system: true,
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/cms/settings", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.item?.logoUrl) {
+          setBrandLogo(data.item.logoUrl);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleGroup = (id) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -241,20 +257,33 @@ export default function Sidebar({
         <div className="flex h-16 items-center justify-between border-b border-border px-4">
           <Link
             href="/dashboard"
-            className="flex items-center gap-3 overflow-hidden"
+            data-dashboard-brand-logo
+            className="flex items-center gap-2.5 overflow-hidden"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
-              HHC
-            </div>
-            {!collapsed && (
-              <div className="truncate">
-                <p className="font-serif text-base font-bold leading-tight text-foreground">
-                  Happy Hotelier
-                </p>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  CMS Portal
-                </p>
+            {collapsed ? (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-white p-1 shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/uploads/legacy/fevi-icon.png"
+                  alt="HHC"
+                  className="h-7 w-7 object-contain"
+                />
               </div>
+            ) : (
+              <>
+                <div className="flex h-10 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-white px-2.5 py-1 shadow-xs">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={brandLogo}
+                    alt="Happy Hotelier Club"
+                    onError={() => setBrandLogo("/uploads/legacy/logo.png")}
+                    className="h-7 w-auto max-w-[125px] object-contain"
+                  />
+                </div>
+                <span className="truncate text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  CMS
+                </span>
+              </>
             )}
           </Link>
 

@@ -29,11 +29,7 @@ import { SectionBadge } from "@/components/public/SectionUi";
 /** Interactive full-width Hero Banner carousel for vendor landing pages. */
 export function VendorBannerHero({
   banners = [],
-  coverImage = "",
   businessName = "",
-  tagline = "",
-  tier = "Star",
-  cityName = "",
 }) {
   const validBanners = banners.filter((b) => Boolean(b));
   const [activeIdx, setActiveIdx] = useState(0);
@@ -47,150 +43,101 @@ export function VendorBannerHero({
     return () => clearInterval(timer);
   }, [validBanners.length, paused]);
 
-  const safeIdx = validBanners.length ? activeIdx % validBanners.length : 0;
+  if (!validBanners.length) return null;
 
-  if (validBanners.length > 0) {
-    const slideCounter = `${String(safeIdx + 1).padStart(2, "0")} / ${String(
-      validBanners.length
-    ).padStart(2, "0")}`;
-
-    return (
-      <section
-        data-vendor-hero-slider
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        className="relative bg-white py-5 sm:py-7"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="group rounded-[28px] border border-[#60b2fa]/35 bg-gradient-to-br from-white via-[#fcfdff] to-[#f1f7ff] p-2.5 shadow-[0_24px_60px_-18px_rgba(14,116,232,0.2)] sm:p-3.5">
-            <div className="relative overflow-hidden rounded-[20px] ring-1 ring-slate-900/5">
-              <div
-                className="flex transition-transform duration-700 ease-out"
-                style={{ transform: `translateX(-${safeIdx * 100}%)` }}
-              >
-                {validBanners.map((src, i) => (
-                  <div
-                    key={`${src}-${i}`}
-                    aria-hidden={i !== safeIdx}
-                    className="w-full shrink-0"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={encodeURI(src)}
-                      alt={`${businessName} featured showcase banner ${i + 1}`}
-                      className="block h-auto max-h-[500px] w-full object-cover object-center"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Clean Architectural Slider Control Bar Clear of Banner Artwork */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-2 pb-0.5">
-              <div className="flex items-center gap-2.5 text-xs">
-                <span className="h-2 w-2 rounded-full bg-[#0b7ef3] shadow-[0_0_8px_rgba(11,126,243,0.65)]" />
-                <span className="font-bold uppercase tracking-[0.14em] text-[#081b33]">
-                  Featured Showcase
-                </span>
-                <span className="rounded-full bg-[#e6f1fe] px-2.5 py-0.5 font-semibold text-[#0b7ef3] tabular-nums">
-                  {slideCounter}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  {validBanners.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={`View banner slide ${i + 1}`}
-                      onClick={() => setActiveIdx(i)}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                        i === safeIdx
-                          ? "w-8 bg-[#0b7ef3]"
-                          : "w-2.5 bg-slate-200 hover:bg-slate-300"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-label="Previous banner slide"
-                    onClick={() =>
-                      setActiveIdx(
-                        (prev) =>
-                          (prev - 1 + validBanners.length) % validBanners.length
-                      )
-                    }
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#081b33] shadow-xs transition hover:border-[#0b7ef3] hover:bg-[#0b7ef3] hover:text-white"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next banner slide"
-                    onClick={() =>
-                      setActiveIdx((prev) => (prev + 1) % validBanners.length)
-                    }
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#081b33] shadow-xs transition hover:border-[#0b7ef3] hover:bg-[#0b7ef3] hover:text-white"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const safeIdx = activeIdx % validBanners.length;
+  const slideCounter = `${String(safeIdx + 1).padStart(2, "0")} / ${String(
+    validBanners.length
+  ).padStart(2, "0")}`;
 
   return (
     <section
       data-vendor-hero-slider
-      className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-br from-[#eef5fc] via-[#f7fafe] to-white py-10 text-[#081b33]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="relative bg-white py-5 sm:py-7"
     >
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-        <div className="lg:col-span-7 space-y-4">
-          <SectionBadge>{tier} Hospitality Partner</SectionBadge>
-          <h2 className="font-serif text-3xl font-bold tracking-tight text-[#081b33] sm:text-4xl lg:text-5xl">
-            {businessName}
-          </h2>
-          {tagline && (
-            <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-              {tagline}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <a
-              href="#contact"
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0b7ef3] to-[#2491e4] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(11,126,243,0.45)] transition hover:brightness-110"
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="group rounded-[28px] border border-[#60b2fa]/35 bg-gradient-to-br from-white via-[#fcfdff] to-[#f1f7ff] p-2.5 shadow-[0_24px_60px_-18px_rgba(14,116,232,0.2)] sm:p-3.5">
+          <div className="relative overflow-hidden rounded-[20px] ring-1 ring-slate-900/5">
+            <div
+              className="flex transition-transform duration-700 ease-out"
+              style={{ transform: `translateX(-${safeIdx * 100}%)` }}
             >
-              <Send className="h-4 w-4" />
-              <span>Request Quote</span>
-            </a>
-            {cityName && (
-              <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 shadow-xs">
-                Serving from {cityName}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {coverImage && (
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl border-4 border-white bg-white shadow-[0_20px_50px_-15px_rgba(8,27,51,0.18)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={encodeURI(coverImage)}
-                alt={businessName}
-                className="aspect-[16/10] w-full object-cover object-[50%_22%]"
-              />
+              {validBanners.map((src, i) => (
+                <div
+                  key={`${src}-${i}`}
+                  aria-hidden={i !== safeIdx}
+                  className="w-full shrink-0"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={encodeURI(src)}
+                    alt={`${businessName} featured showcase banner ${i + 1}`}
+                    className="block h-auto max-h-[500px] w-full object-cover object-center"
+                  />
+                </div>
+              ))}
             </div>
           </div>
-        )}
+
+          {/* Clean Architectural Slider Control Bar Clear of Banner Artwork */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-2 pb-0.5">
+            <div className="flex items-center gap-2.5 text-xs">
+              <span className="h-2 w-2 rounded-full bg-[#0b7ef3] shadow-[0_0_8px_rgba(11,126,243,0.65)]" />
+              <span className="font-bold uppercase tracking-[0.14em] text-[#081b33]">
+                Featured Showcase
+              </span>
+              <span className="rounded-full bg-[#e6f1fe] px-2.5 py-0.5 font-semibold text-[#0b7ef3] tabular-nums">
+                {slideCounter}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                {validBanners.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`View banner slide ${i + 1}`}
+                    onClick={() => setActiveIdx(i)}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      i === safeIdx
+                        ? "w-8 bg-[#0b7ef3]"
+                        : "w-2.5 bg-slate-200 hover:bg-slate-300"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous banner slide"
+                  onClick={() =>
+                    setActiveIdx(
+                      (prev) =>
+                        (prev - 1 + validBanners.length) % validBanners.length
+                    )
+                  }
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#081b33] shadow-xs transition hover:border-[#0b7ef3] hover:bg-[#0b7ef3] hover:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next banner slide"
+                  onClick={() =>
+                    setActiveIdx((prev) => (prev + 1) % validBanners.length)
+                  }
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#081b33] shadow-xs transition hover:border-[#0b7ef3] hover:bg-[#0b7ef3] hover:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -342,6 +289,12 @@ export function VendorProductsShowcase({
     return () => clearInterval(timer);
   }, [isCarousel, modalOpen, paused, stepNext, totalProducts]);
 
+  const startedAtRef = useRef(0);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
+
   if (!totalProducts) return null;
 
   const displayedProducts = isCarousel
@@ -372,7 +325,11 @@ export function VendorProductsShowcase({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "requirement", ...form }),
+          body: JSON.stringify({
+            action: "requirement",
+            ...form,
+            formStartedAt: startedAtRef.current || undefined,
+          }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -693,7 +650,10 @@ export default function VendorProfileClient({
   const [reviewStatus, setReviewStatus] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
+  const startedAtRef = useRef(0);
+
   useEffect(() => {
+    startedAtRef.current = Date.now();
     if (mode !== "contact") return;
     fetch(`/api/public/vendors/${encodeURIComponent(slug)}/interact`, {
       method: "POST",
@@ -733,7 +693,11 @@ export default function VendorProfileClient({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "requirement", ...rfqForm }),
+          body: JSON.stringify({
+            action: "requirement",
+            ...rfqForm,
+            formStartedAt: startedAtRef.current || undefined,
+          }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -759,7 +723,11 @@ export default function VendorProfileClient({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "review", ...reviewForm }),
+          body: JSON.stringify({
+            action: "review",
+            ...reviewForm,
+            formStartedAt: startedAtRef.current || undefined,
+          }),
         }
       );
       const data = await res.json().catch(() => ({}));

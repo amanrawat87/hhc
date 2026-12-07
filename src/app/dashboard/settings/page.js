@@ -120,7 +120,15 @@ export default function GlobalSettingsPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-semibold">Logo URL</label>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.logoUrl || "/uploads/legacy/logo.png"}
+                    alt="Site logo preview"
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
                 <Input
                   value={form.logoUrl}
                   onChange={(e) => setForm((p) => ({ ...p, logoUrl: e.target.value }))}

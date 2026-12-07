@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Quote, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Quote, Star } from "lucide-react";
 import { SectionBadge } from "@/components/public/SectionUi";
 import { ScrollRevealSection } from "@/components/animations/HospitalityMotion";
 import { cleanTestimonialText } from "@/lib/sanitize";
@@ -120,13 +119,6 @@ export default function TestimonialsShowcase({ testimonials = [] }) {
               ·
             </span>
             <span>Verified Hoteliers &amp; Hospitality Leaders</span>
-            <Link
-              href="/testimonials"
-              className="inline-flex items-center gap-1 rounded-full border border-[#0b3b6e]/15 bg-white px-3 py-1 text-[11px] font-semibold text-[#0b3b6e] transition hover:border-[#2491e4] hover:bg-[#2491e4] hover:text-white"
-            >
-              <span>View All</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </Link>
           </div>
         </div>
 

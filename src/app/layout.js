@@ -71,12 +71,7 @@ export default function RootLayout({ children }) {
       className={`${plusJakarta.variable} ${latoFounder.variable} ${loraFounder.variable} ${kanitDisplay.variable} ${barlowCondensed.variable}`}
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>
       </body>
