@@ -95,10 +95,8 @@ export default function AboutHhcSection({
       <RevealWrapper className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.26fr)] lg:gap-9">
           <div data-reveal={!isStandalonePage ? "" : undefined}>
-            <h2 className="text-3xl font-medium uppercase leading-[1.12] tracking-[-0.02em] text-foreground sm:text-4xl lg:text-[34px] xl:text-[38px]">
-              <SectionBadge className="float-left mr-4 mt-2">
-                About Us
-              </SectionBadge>
+            <SectionBadge>About Us</SectionBadge>
+            <h2 className="mt-2.5 text-3xl font-medium uppercase leading-[1.12] tracking-[-0.02em] text-foreground sm:text-4xl lg:text-[34px] xl:text-[38px]">
               {aboutPage?.title || "India's First Dedicated Club for Hoteliers"}
             </h2>
           </div>

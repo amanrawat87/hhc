@@ -48,14 +48,9 @@ export default function MembersBentoGrid({ members = [] }) {
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <ActionButton href="/team" variant="outline">
-              Founders &amp; Team
-            </ActionButton>
-            <ActionButton href="/our-proud-members" variant="primary">
-              Full Directory
-            </ActionButton>
-          </div>
+          <ActionButton href="/our-proud-members" variant="primary">
+            Full Directory
+          </ActionButton>
         </div>
 
         {/* 15-Member Asymmetric Hover-Reveal Bento Wall */}

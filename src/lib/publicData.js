@@ -143,6 +143,22 @@ export async function getVideosList() {
   return toPlain(await VideoItem.find({ status: "active" }).sort({ sort: 1 }).lean());
 }
 
+export async function getHappyMomentsList(limit = 6) {
+  if (!isDatabaseConfigured()) return [];
+  await connectDB();
+  return toPlain(
+    await HappyMoment.find({ status: "active" }).sort({ sort: 1 }).limit(limit).lean()
+  );
+}
+
+export async function getInstagramReelsList() {
+  if (!isDatabaseConfigured()) return [];
+  await connectDB();
+  return toPlain(
+    await InstagramReel.find({ status: "active" }).sort({ sort: 1 }).lean()
+  );
+}
+
 export async function getTestimonialsList() {
   if (!isDatabaseConfigured()) return [];
   await connectDB();

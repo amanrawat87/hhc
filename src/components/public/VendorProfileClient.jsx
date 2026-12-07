@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -203,7 +203,12 @@ export function VendorProductsShowcase({
   businessName,
 }) {
   const trackRef = useRef(null);
-  const [activeSlide, setActiveSlide] = useState(0);
+  const rafJumpRef = useRef(0);
+  const touchStartXRef = useRef(null);
+  const [perView, setPerView] = useState(4);
+  const [trackIndex, setTrackIndex] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [modalOpen, setModalOpen] = useState(false);
   const [modalProduct, setModalProduct] = useState("");
@@ -217,54 +222,133 @@ export function VendorProductsShowcase({
   const [status, setStatus] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  if (!products.length) return null;
+  const totalProducts = products.length;
+  const isCarousel = totalProducts > perView;
+  const activeSlide =
+    totalProducts > 0
+      ? ((trackIndex % totalProducts) + totalProducts) % totalProducts
+      : 0;
 
-  const getCardStepPx = (el) => {
-    const first = el?.querySelector("[data-vendor-product-card]");
-    return first ? first.getBoundingClientRect().width + 24 : 320;
-  };
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const lgQuery = window.matchMedia("(min-width: 1024px)");
+    const smQuery = window.matchMedia("(min-width: 640px)");
+    const updatePerView = () => {
+      const next = lgQuery.matches ? 4 : smQuery.matches ? 2 : 1;
+      setPerView((prev) => (prev === next ? prev : next));
+    };
+    updatePerView();
+    lgQuery.addEventListener("change", updatePerView);
+    smQuery.addEventListener("change", updatePerView);
+    return () => {
+      lgQuery.removeEventListener("change", updatePerView);
+      smQuery.removeEventListener("change", updatePerView);
+    };
+  }, []);
 
-  const scrollByCard = (dir) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const step = getCardStepPx(el);
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    if (dir > 0 && el.scrollLeft >= maxScroll - 8) {
-      el.scrollTo({ left: 0, behavior: "smooth" });
-    } else if (dir < 0 && el.scrollLeft <= 8) {
-      el.scrollTo({ left: maxScroll, behavior: "smooth" });
-    } else {
-      el.scrollBy({ left: dir * step, behavior: "smooth" });
+  useEffect(() => {
+    return () => {
+      if (rafJumpRef.current) cancelAnimationFrame(rafJumpRef.current);
+    };
+  }, []);
+
+  const scheduleAfterJump = useCallback((fn) => {
+    if (rafJumpRef.current) cancelAnimationFrame(rafJumpRef.current);
+    rafJumpRef.current = requestAnimationFrame(() => {
+      rafJumpRef.current = requestAnimationFrame(() => {
+        setIsAnimating(true);
+        if (fn) fn();
+      });
+    });
+  }, []);
+
+  const stepNext = useCallback(() => {
+    if (!isCarousel || totalProducts <= 1) return;
+    if (trackIndex >= totalProducts) {
+      const wrapped = trackIndex % totalProducts;
+      setIsAnimating(false);
+      setTrackIndex(wrapped);
+      scheduleAfterJump(() => setTrackIndex(wrapped + 1));
+      return;
+    }
+    setIsAnimating(true);
+    setTrackIndex((prev) => prev + 1);
+  }, [isCarousel, scheduleAfterJump, totalProducts, trackIndex]);
+
+  const stepPrev = useCallback(() => {
+    if (!isCarousel || totalProducts <= 1) return;
+    if (trackIndex <= 0) {
+      setIsAnimating(false);
+      setTrackIndex(totalProducts);
+      scheduleAfterJump(() => setTrackIndex(totalProducts - 1));
+      return;
+    }
+    setIsAnimating(true);
+    setTrackIndex((prev) => prev - 1);
+  }, [isCarousel, scheduleAfterJump, totalProducts, trackIndex]);
+
+  const scrollToProduct = useCallback(
+    (idx) => {
+      if (!isCarousel || totalProducts <= 1) return;
+      if (trackIndex >= totalProducts) {
+        const wrapped = trackIndex % totalProducts;
+        setIsAnimating(false);
+        setTrackIndex(wrapped);
+        scheduleAfterJump(() => setTrackIndex(idx));
+        return;
+      }
+      setIsAnimating(true);
+      setTrackIndex(idx);
+    },
+    [isCarousel, scheduleAfterJump, totalProducts, trackIndex]
+  );
+
+  // Silent wrap back to the primary copy after reaching the clone boundary
+  const handleTrackTransitionEnd = (e) => {
+    if (e.target !== trackRef.current || e.propertyName !== "transform") return;
+    if (totalProducts > 0 && trackIndex >= totalProducts) {
+      setIsAnimating(false);
+      setTrackIndex(trackIndex % totalProducts);
     }
   };
 
-  const scrollToProduct = (idx) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const step = getCardStepPx(el);
-    el.scrollTo({ left: idx * step, behavior: "smooth" });
-    setActiveSlide(idx);
-  };
-
-  const handleTrackScroll = () => {
-    const el = trackRef.current;
-    if (!el) return;
-    const step = getCardStepPx(el);
-    if (step > 0) {
-      const nextIdx = Math.min(
-        products.length - 1,
-        Math.max(0, Math.round(el.scrollLeft / step))
+  useEffect(() => {
+    if (!isCarousel || totalProducts <= 0 || trackIndex < totalProducts) {
+      return undefined;
+    }
+    const fallbackTimer = setTimeout(() => {
+      setIsAnimating(false);
+      setTrackIndex((prev) =>
+        totalProducts > 0 ? prev % totalProducts : 0
       );
-      setActiveSlide(nextIdx);
-    }
-  };
+    }, 600);
+    return () => clearTimeout(fallbackTimer);
+  }, [isCarousel, totalProducts, trackIndex]);
 
-  const controlsVisibilityClass =
-    products.length > 4
-      ? "flex"
-      : products.length > 1
-        ? "flex lg:hidden"
-        : "hidden";
+  // Autoplay loop advancing one card every 3.5 seconds when interactive
+  useEffect(() => {
+    if (!isCarousel || totalProducts <= 1 || paused || modalOpen) {
+      return undefined;
+    }
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) return undefined;
+
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      stepNext();
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [isCarousel, modalOpen, paused, stepNext, totalProducts]);
+
+  if (!totalProducts) return null;
+
+  const displayedProducts = isCarousel
+    ? [...products, ...products]
+    : products;
+
+  const controlsVisibilityClass = isCarousel ? "flex" : "hidden";
 
   const openEnquiry = (productTitle) => {
     setModalProduct(productTitle);
@@ -307,6 +391,14 @@ export function VendorProductsShowcase({
     <section
       id="products"
       data-vendor-products-section
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setPaused(false);
+        }
+      }}
       className="relative overflow-hidden bg-gradient-to-b from-[#041022] via-[#071934] to-[#041022] py-16 text-white"
     >
       <div
@@ -332,108 +424,140 @@ export function VendorProductsShowcase({
         </div>
 
         <div
-          ref={trackRef}
-          data-vendor-products-carousel
-          onScroll={handleTrackScroll}
-          className={`mt-10 flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-            products.length < 4 ? "lg:justify-center" : ""
-          }`}
+          className="mt-8 overflow-x-clip pt-2 pb-3"
+          onTouchStart={(e) => {
+            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartXRef.current === null || !isCarousel) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+            const deltaX = endX - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (Math.abs(deltaX) > 40) {
+              if (deltaX < 0) stepNext();
+              else stepPrev();
+            }
+          }}
         >
-          {products.map((prod, idx) => {
-            const key = prod._id || `${prod.title}-${idx}`;
-            const cleanDesc = prod.cleanDescription || "";
-            const isLong = cleanDesc.length > 105;
-            const isOpen = Boolean(expanded[key]);
-            const shownDesc =
-              isLong && !isOpen ? `${cleanDesc.slice(0, 105).trim()}...` : cleanDesc;
-            const itemIndex = String(idx + 1).padStart(2, "0");
+          <div
+            ref={trackRef}
+            data-vendor-products-carousel
+            data-loop={isCarousel ? "true" : "false"}
+            data-autoplay={isCarousel ? "true" : "false"}
+            data-active-slide={activeSlide}
+            onTransitionEnd={handleTrackTransitionEnd}
+            style={
+              isCarousel
+                ? {
+                    transform: `translate3d(calc(-${trackIndex} * (100% + 1.5rem) / var(--cols)), 0, 0)`,
+                  }
+                : undefined
+            }
+            className={`flex w-full gap-6 [--cols:1] sm:[--cols:2] lg:[--cols:4] will-change-transform ${
+              isCarousel && isAnimating
+                ? "transition-transform duration-500 ease-out"
+                : ""
+            } ${!isCarousel ? "lg:justify-center" : ""}`}
+          >
+            {displayedProducts.map((prod, idx) => {
+              const logicalIdx = idx % totalProducts;
+              const isClone = idx >= totalProducts;
+              const baseKey = prod._id || `${prod.title}-${logicalIdx}`;
+              const cleanDesc = prod.cleanDescription || "";
+              const isLong = cleanDesc.length > 105;
+              const isOpen = Boolean(expanded[baseKey]);
+              const shownDesc =
+                isLong && !isOpen ? `${cleanDesc.slice(0, 105).trim()}...` : cleanDesc;
+              const itemIndex = String(logicalIdx + 1).padStart(2, "0");
 
-            return (
-              <article
-                key={key}
-                data-vendor-product-card={idx}
-                className="group relative flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-[26px] border border-white/15 bg-gradient-to-b from-white via-[#fcfdff] to-[#f2f8ff] text-[#081b33] shadow-[0_24px_56px_-16px_rgba(2,10,24,0.62)] transition duration-300 hover:-translate-y-1.5 hover:border-[#60b2fa]/70 hover:shadow-[0_32px_68px_-14px_rgba(11,126,243,0.48)] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]"
-              >
-                {/* Full-Bleed Architectural Media Header */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                  {prod.image ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={encodeURI(prod.image)}
-                        alt={prod.title}
-                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    </>
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[#f1f6fd] text-slate-400">
-                      <Package className="h-11 w-11" />
-                    </div>
-                  )}
-
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#041022]/45 via-transparent to-transparent"
-                  />
-
-                  <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-full bg-[#041022]/75 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white/95 backdrop-blur-md ring-1 ring-white/20 tabular-nums">
-                    {itemIndex}
-                  </span>
-                </div>
-
-                {/* Elevated Content & Enquire Action */}
-                <div className="relative z-10 flex flex-1 flex-col justify-between p-5 pt-4">
-                  <div>
-                    <div
-                      aria-hidden="true"
-                      className="h-[3px] w-9 rounded-full bg-gradient-to-r from-[#0b7ef3] to-[#3ba8ff] transition-all duration-300 group-hover:w-14"
-                    />
-
-                    <h3 className="mt-2.5 font-serif text-[19px] font-bold leading-snug text-[#081b33]">
-                      {prod.title}
-                    </h3>
-
-                    {(prod.price || prod.quantity) && (
-                      <p className="mt-1.5 inline-flex items-center rounded-full bg-[#e6f1fe] px-2.5 py-0.5 text-[11px] font-semibold text-[#0b7ef3]">
-                        {[prod.price, prod.quantity].filter(Boolean).join(" • ")}
-                      </p>
-                    )}
-
-                    {cleanDesc && (
-                      <div className="mt-2.5 text-xs leading-relaxed text-slate-600">
-                        <p>{shownDesc}</p>
-                        {isLong && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpanded((p) => ({ ...p, [key]: !isOpen }))
-                            }
-                            className="mt-1 font-semibold text-[#0b7ef3] hover:underline cursor-pointer"
-                          >
-                            {isOpen ? "Read Less" : "Read More"}
-                          </button>
-                        )}
+              return (
+                <article
+                  key={`${baseKey}-${idx}`}
+                  data-vendor-product-card={idx}
+                  aria-hidden={isClone || undefined}
+                  className="group relative flex w-full shrink-0 flex-col overflow-hidden rounded-[26px] border border-white/15 bg-gradient-to-b from-white via-[#fcfdff] to-[#f2f8ff] text-[#081b33] shadow-[0_24px_56px_-16px_rgba(2,10,24,0.62)] transition duration-300 hover:-translate-y-1.5 hover:border-[#60b2fa]/70 hover:shadow-[0_32px_68px_-14px_rgba(11,126,243,0.48)] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]"
+                >
+                  {/* Full-Bleed Architectural Media Header */}
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                    {prod.image ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={encodeURI(prod.image)}
+                          alt={prod.title}
+                          className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                      </>
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#f1f6fd] text-slate-400">
+                        <Package className="h-11 w-11" />
                       </div>
                     )}
+
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#041022]/45 via-transparent to-transparent"
+                    />
+
+                    <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-full bg-[#041022]/75 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white/95 backdrop-blur-md ring-1 ring-white/20 tabular-nums">
+                      {itemIndex}
+                    </span>
                   </div>
 
-                  <div className="mt-5 border-t border-slate-200/75 pt-3.5">
-                    <button
-                      type="button"
-                      onClick={() => openEnquiry(prod.title)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-full bg-gradient-to-r from-[#0675e8] via-[#1387f5] to-[#2ea0ff] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_10px_22px_-6px_rgba(11,126,243,0.58)] transition hover:brightness-105"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Mail className="h-3.5 w-3.5 shrink-0" />
-                        <span>Enquire Now</span>
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </button>
+                  {/* Elevated Content & Enquire Action */}
+                  <div className="relative z-10 flex flex-1 flex-col justify-between p-5 pt-4">
+                    <div>
+                      <div
+                        aria-hidden="true"
+                        className="h-[3px] w-9 rounded-full bg-gradient-to-r from-[#0b7ef3] to-[#3ba8ff] transition-all duration-300 group-hover:w-14"
+                      />
+
+                      <h3 className="mt-2.5 font-serif text-[19px] font-bold leading-snug text-[#081b33]">
+                        {prod.title}
+                      </h3>
+
+                      {(prod.price || prod.quantity) && (
+                        <p className="mt-1.5 inline-flex items-center rounded-full bg-[#e6f1fe] px-2.5 py-0.5 text-[11px] font-semibold text-[#0b7ef3]">
+                          {[prod.price, prod.quantity].filter(Boolean).join(" • ")}
+                        </p>
+                      )}
+
+                      {cleanDesc && (
+                        <div className="mt-2.5 text-xs leading-relaxed text-slate-600">
+                          <p>{shownDesc}</p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpanded((p) => ({ ...p, [baseKey]: !isOpen }))
+                              }
+                              className="mt-1 font-semibold text-[#0b7ef3] hover:underline cursor-pointer"
+                            >
+                              {isOpen ? "Read Less" : "Read More"}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 border-t border-slate-200/75 pt-3.5">
+                      <button
+                        type="button"
+                        onClick={() => openEnquiry(prod.title)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-full bg-gradient-to-r from-[#0675e8] via-[#1387f5] to-[#2ea0ff] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_10px_22px_-6px_rgba(11,126,243,0.58)] transition hover:brightness-105"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Mail className="h-3.5 w-3.5 shrink-0" />
+                          <span>Enquire Now</span>
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
 
         {/* Carousel Navigation & Indicators */}
@@ -442,7 +566,7 @@ export function VendorProductsShowcase({
             type="button"
             data-vendor-products-prev
             aria-label="Previous product"
-            onClick={() => scrollByCard(-1)}
+            onClick={stepPrev}
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:border-[#60b2fa] hover:bg-[#0b7ef3]"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -453,6 +577,7 @@ export function VendorProductsShowcase({
               <button
                 key={i}
                 type="button"
+                data-vendor-products-dot={i}
                 aria-label={`View product ${i + 1}`}
                 onClick={() => scrollToProduct(i)}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
@@ -468,7 +593,7 @@ export function VendorProductsShowcase({
             type="button"
             data-vendor-products-next
             aria-label="Next product"
-            onClick={() => scrollByCard(1)}
+            onClick={stepNext}
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:border-[#60b2fa] hover:bg-[#0b7ef3]"
           >
             <ChevronRight className="h-4 w-4" />

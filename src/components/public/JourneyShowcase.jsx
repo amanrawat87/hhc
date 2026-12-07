@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Compass, Handshake, TrendingUp } from "lucide-react";
-import { ActionButton, SectionBadge } from "@/components/public/SectionUi";
+import { SectionBadge } from "@/components/public/SectionUi";
 import { cleanStepText } from "@/lib/sanitize";
 
 if (typeof window !== "undefined") {
@@ -114,7 +114,7 @@ export default function JourneyShowcase({ steps = [] }) {
         {/* Header Bar */}
         <div
           data-journey-reveal
-          className="flex flex-wrap items-end justify-between gap-6 pb-8 border-b border-white/10"
+          className="pb-8 border-b border-white/10"
         >
           <div className="max-w-2xl">
             <SectionBadge light>Your Journey With Us</SectionBadge>
@@ -122,10 +122,6 @@ export default function JourneyShowcase({ steps = [] }) {
               How Happy Hotelier Club Works
             </h2>
           </div>
-
-          <ActionButton href="/how-it-works" variant="ctaOutline">
-            Explore Onboarding
-          </ActionButton>
         </div>
 
         {/* Split Asymmetric Interactive Experience */}

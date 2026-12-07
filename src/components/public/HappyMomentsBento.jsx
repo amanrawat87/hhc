@@ -115,11 +115,20 @@ function canUseNextImage(src = "") {
   );
 }
 
-export default function HappyMomentsBento({ moments = [] }) {
+export default function HappyMomentsBento({
+  moments = [],
+  maxTiles = 14,
+  showGalleryButton = true,
+  surface = "dark",
+}) {
+  const isLightSurface = surface === "light";
   const [activeTileId, setActiveTileId] = useState(null);
   const [lightboxState, setLightboxState] = useState(null);
 
-  const tiles = useMemo(() => buildCuratedBentoTiles(moments, 14), [moments]);
+  const tiles = useMemo(
+    () => buildCuratedBentoTiles(moments, maxTiles),
+    [moments, maxTiles]
+  );
 
   if (!tiles.length) return null;
 
@@ -147,31 +156,50 @@ export default function HappyMomentsBento({ moments = [] }) {
     <section
       id="happy-moments-section"
       data-moments-section
-      className="relative overflow-x-clip border-y border-white/10 bg-[#010613] py-[60px] text-white"
-      style={{
-        backgroundColor: "#01040e",
-        backgroundImage:
-          "radial-gradient(ellipse at 52% 45%, rgba(2, 6, 18, 0.14) 0%, rgba(2, 6, 18, 0.72) 72%, rgba(1, 4, 14, 0.94) 100%), url('/uploads/moments-bg-glow.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }}
+      data-moments-surface={isLightSurface ? "light" : "dark"}
+      className={
+        isLightSurface
+          ? "relative overflow-x-clip border-t border-slate-200/80 bg-white py-[60px] text-[#061529]"
+          : "relative overflow-x-clip border-y border-white/10 bg-[#010613] py-[60px] text-white"
+      }
+      style={
+        isLightSurface
+          ? undefined
+          : {
+              backgroundColor: "#01040e",
+              backgroundImage:
+                "radial-gradient(ellipse at 52% 45%, rgba(2, 6, 18, 0.14) 0%, rgba(2, 6, 18, 0.72) 72%, rgba(1, 4, 14, 0.94) 100%), url('/uploads/moments-bg-glow.jpg')",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }
+      }
     >
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <SectionBadge light>Community Highlights</SectionBadge>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            <SectionBadge light={!isLightSurface}>Community Highlights</SectionBadge>
+            <h2
+              className={`mt-2 text-3xl font-bold tracking-tight sm:text-5xl ${
+                isLightSurface ? "text-[#061529]" : "text-white"
+              }`}
+            >
               Happy Moments
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-300 sm:text-base">
+            <p
+              className={`mt-2 max-w-2xl text-sm sm:text-base ${
+                isLightSurface ? "text-slate-600" : "text-slate-300"
+              }`}
+            >
               Highlights from HHC marathons, high teas, cocktail mixers, and hospitality leadership meets across India.
             </p>
           </div>
 
-          <ActionButton href="/photo-gallery" variant="heroGlass">
-            Open Photo Gallery
-          </ActionButton>
+          {showGalleryButton && (
+            <ActionButton href="/photo-gallery" variant="heroGlass">
+              Open Photo Gallery
+            </ActionButton>
+          )}
         </div>
 
         {/* Asymmetric Interlocking 14-Tile Bento Gallery */}
@@ -215,7 +243,11 @@ export default function HappyMomentsBento({ moments = [] }) {
                         })
                       }
                       aria-label={`${tile.albumTitle} (${tile.photoCount} photos)`}
-                      className={`group relative min-h-[195px] cursor-pointer overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#082247] to-[#031024] shadow-lg transition-all duration-300 hover:border-[#7cc4fa]/55 hover:shadow-[0_20px_42px_-12px_rgba(36,145,228,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7cc4fa] sm:min-h-[220px] lg:min-h-0 ${slotClass}`}
+                      className={`group relative min-h-[195px] cursor-pointer overflow-hidden rounded-2xl border transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7cc4fa] sm:min-h-[220px] lg:min-h-0 ${
+                        isLightSurface
+                          ? "border-slate-200/80 bg-slate-100 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.16)] hover:border-[#2491e4]/60 hover:shadow-[0_20px_42px_-12px_rgba(36,145,228,0.28)]"
+                          : "border-white/15 bg-gradient-to-br from-[#082247] to-[#031024] shadow-lg hover:border-[#7cc4fa]/55 hover:shadow-[0_20px_42px_-12px_rgba(36,145,228,0.35)]"
+                      } ${slotClass}`}
                     >
                       {/* Full-Bleed Web-Optimized Moment Photo */}
                       {canUseNextImage(tile.src) ? (
