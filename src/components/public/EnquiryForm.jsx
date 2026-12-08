@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Send, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FloatingInput, FloatingTextarea } from "@/components/ui/floating-input";
+import { SectionBadge } from "@/components/public/SectionUi";
 
 export default function EnquiryForm({
   sourceType = "contact",
+  badge = "",
   title = "Send Us a Message",
   subtitle = "Fill out your details below and the Happy Hotelier Club team will respond shortly.",
   showCompany = true,
@@ -85,12 +87,21 @@ export default function EnquiryForm({
   };
 
   return (
-    <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
-      <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
+    <div className="relative overflow-hidden rounded-3xl border border-[#cde3fa] bg-white p-6 shadow-[0_24px_56px_-18px_rgba(8,27,51,0.14)] sm:p-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0b7ef3] via-[#2491e4] to-[#60b2fa]"
+      />
+      {badge && (
+        <div className="mb-2">
+          <SectionBadge>{badge}</SectionBadge>
+        </div>
+      )}
+      <h2 className="font-serif text-2xl font-bold tracking-tight text-[#081b33] sm:text-3xl">
         {title}
       </h2>
       {subtitle && (
-        <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{subtitle}</p>
       )}
 
       {success ? (
@@ -211,7 +222,12 @@ export default function EnquiryForm({
 
           {error && <p className="text-sm font-medium text-destructive">{error}</p>}
 
-          <Button type="submit" disabled={submitting} size="lg" className="w-full sm:w-auto">
+          <Button
+            type="submit"
+            disabled={submitting}
+            size="lg"
+            className="w-full cursor-pointer rounded-full bg-gradient-to-r from-[#0675e8] via-[#1387f5] to-[#2ea0ff] px-7 text-xs font-bold uppercase tracking-wider text-white shadow-[0_12px_28px_-8px_rgba(11,126,243,0.55)] transition hover:brightness-105 sm:w-auto"
+          >
             <Send className="h-4 w-4" />
             {submitting ? "Submitting..." : submitLabel}
           </Button>
