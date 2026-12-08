@@ -76,6 +76,7 @@
   * {
     border-color: var(--border);
   }
+
   h1,
   h2,
   h3,
@@ -209,6 +210,7 @@ body {
 }
 
 @keyframes hhcEyeBlink {
+
   0%,
   42%,
   47%,
@@ -217,6 +219,7 @@ body {
   100% {
     transform: scaleY(1);
   }
+
   44.5%,
   90.5% {
     transform: scaleY(0.08);
@@ -224,18 +227,22 @@ body {
 }
 
 @keyframes hhcEyeLook {
+
   0%,
   10% {
     transform: translate(0px, 0px);
   }
+
   18%,
   36% {
     transform: translate(-6.5px, -1px);
   }
+
   46%,
   66% {
     transform: translate(5px, -1px);
   }
+
   75%,
   100% {
     transform: translate(0px, 0px);
@@ -243,18 +250,22 @@ body {
 }
 
 @keyframes hhcEyeGlintLook {
+
   0%,
   10% {
     transform: translateX(0px);
   }
+
   18%,
   36% {
     transform: translateX(-2.8px);
   }
+
   46%,
   66% {
     transform: translateX(6.5px);
   }
+
   75%,
   100% {
     transform: translateX(0px);
@@ -262,18 +273,22 @@ body {
 }
 
 @keyframes hhcSmileSway {
+
   0%,
   10% {
     transform: translateX(0px) rotate(0deg);
   }
+
   18%,
   36% {
     transform: translateX(-2.2px) rotate(-2deg);
   }
+
   46%,
   66% {
     transform: translateX(2.2px) rotate(2deg);
   }
+
   75%,
   100% {
     transform: translateX(0px) rotate(0deg);
@@ -301,6 +316,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -309,4 +325,12 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+.add-bg {
+  background-color: #01040e;
+  background-image: radial-gradient(ellipse at 52% 45%, rgba(2, 6, 18, 0.14) 0%, rgba(2, 6, 18, 0.72) 72%, rgba(1, 4, 14, 0.94) 100%), url(/uploads/founders/founders-bg-swirl.jpg);
+  background-size: cover;
+  background-position: center;
 }

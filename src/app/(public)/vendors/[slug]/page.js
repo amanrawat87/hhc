@@ -231,143 +231,84 @@ export default async function VendorDetailPage({ params }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
       />
 
-      {/* 1. Compact Light Executive Breadcrumb & Brand Identity Header Bar */}
+      {/* 1. Dark Executive Breadcrumb & Brand Identity Header Bar */}
       <section
         data-vendor-profile-header
-        className="border-b border-slate-200/80 bg-gradient-to-b from-[#eef5fc] via-[#f7fafe] to-white py-6 text-[#081b33] sm:py-8"
+        className="add-bg border-b border-white/10 py-6 text-white sm:py-8"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <nav
               aria-label="Breadcrumb"
               data-vendor-profile-breadcrumb
-              className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-600 shadow-xs sm:text-sm"
+              className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-md sm:text-sm"
             >
-              <Link href="/" className="transition hover:text-[#0b7ef3]">
+              <Link href="/" className="transition hover:text-white">
                 Home
               </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/55" />
               <Link
                 href={`/vendors/${tierSlug}`}
-                className="transition hover:text-[#0b7ef3]"
+                className="transition hover:text-white"
               >
                 {tier} Vendors
               </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              <span className="font-semibold text-[#0b7ef3]">
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/55" />
+              <span className="font-semibold text-[#7cc4fa]">
                 {vendor.businessName}
               </span>
             </nav>
-
-            <Link
-              href={`/vendors/${tierSlug}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-[#0b7ef3] sm:text-sm"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to {tier} Vendors</span>
-            </Link>
           </div>
 
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-              {vendor.logo ? (
-                <div
-                  className={`flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl border border-slate-200/90 p-2 shadow-sm sm:h-20 sm:w-28 ${
-                    isWhiteInkLogo(vendor.logo)
-                      ? "bg-[#0c2747]"
-                      : isGlidoNavyLogo(vendor.logo)
-                        ? "bg-[#1e314d]"
-                        : "bg-white"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={encodeURI(vendor.logo)}
-                    alt={`${vendor.businessName} logo`}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#bfdbfe] bg-gradient-to-br from-[#0b7ef3] to-[#063b7a] font-serif text-2xl font-bold text-white shadow-sm sm:h-20 sm:w-20">
-                  {vendor.businessName?.charAt(0)}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0b7ef3] ring-1 ring-[#bfdbfe]">
-                    <Star className="h-3 w-3 fill-current" />
-                    {tier} Vendor
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0b7ef3] ring-1 ring-[#bfdbfe]">
+                  <Star className="h-3 w-3 fill-current" />
+                  {tier} Vendor
+                </span>
+                {vendor.verified && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Verified Partner
                   </span>
-                  {vendor.verified && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                      <CheckCircle2 className="h-3 w-3" />
-                      Verified Partner
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                    <Eye className="h-3.5 w-3.5 text-[#0b7ef3]" />
-                    {(vendor.viewsCount || 0).toLocaleString("en-IN")} views
-                  </span>
-                </div>
-
-                <h1 className="mt-1.5 font-serif text-3xl font-bold tracking-tight text-[#081b33] sm:text-4xl">
-                  {vendor.businessName}
-                </h1>
-
-                {fullLocation && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 sm:text-sm">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0b7ef3]" />
-                    <span className="line-clamp-1">{fullLocation}</span>
-                  </p>
                 )}
               </div>
+
+              <h1 className="mt-1.5 font-serif text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                {vendor.businessName}
+              </h1>
+
+              {fullLocation && (
+                <p className="mt-1.5 flex max-w-3xl items-start gap-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7cc4fa]" />
+                  <span className="break-words">{fullLocation}</span>
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0b7ef3] to-[#2491e4] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_10px_24px_-6px_rgba(11,126,243,0.45)] transition hover:brightness-110 sm:text-sm"
+            {vendor.logo ? (
+              <div
+                className={`flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl border border-slate-200/90 p-2 shadow-sm sm:h-20 sm:w-28 ${
+                  isWhiteInkLogo(vendor.logo)
+                    ? "bg-[#0c2747]"
+                    : isGlidoNavyLogo(vendor.logo)
+                      ? "bg-[#1e314d]"
+                      : "bg-white"
+                }`}
               >
-                <Send className="h-3.5 w-3.5" />
-                <span>Request Quote</span>
-              </a>
-
-              {telHref && (
-                <a
-                  href={`tel:${telHref}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 py-2.5 text-xs font-semibold text-[#081b33] shadow-xs transition hover:border-[#2491e4] hover:text-[#0b7ef3] sm:text-sm"
-                >
-                  <Phone className="h-3.5 w-3.5 text-[#0b7ef3]" />
-                  <span>Call</span>
-                </a>
-              )}
-
-              {waDigits && (
-                <a
-                  href={`https://wa.me/${waDigits}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#f0fdf4] px-4 py-2.5 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100/80 sm:text-sm"
-                >
-                  <WhatsAppIcon className="h-4 w-4" />
-                  <span>WhatsApp</span>
-                </a>
-              )}
-
-              {website && (
-                <a
-                  href={website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 py-2.5 text-xs font-semibold text-[#081b33] shadow-xs transition hover:border-[#0b7ef3] hover:text-[#0b7ef3] sm:text-sm"
-                >
-                  <Globe className="h-3.5 w-3.5 text-[#0b7ef3]" />
-                  <span>Official Website</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              )}
-            </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={encodeURI(vendor.logo)}
+                  alt={`${vendor.businessName} logo`}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#bfdbfe] bg-gradient-to-br from-[#0b7ef3] to-[#063b7a] font-serif text-2xl font-bold text-white shadow-sm sm:h-20 sm:w-20">
+                {vendor.businessName?.charAt(0)}
+              </div>
+            )}
           </div>
         </div>
       </section>
