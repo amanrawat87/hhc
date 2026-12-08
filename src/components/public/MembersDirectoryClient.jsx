@@ -1,7 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Briefcase, Check, ChevronDown, Search, User, Users, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Briefcase,
+  Check,
+  ChevronDown,
+  Loader2,
+  Search,
+  User,
+  Users,
+  X,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -165,17 +174,23 @@ function formatMemberRole(member) {
   };
 }
 
+const BATCH_SIZE = 8;
+
 export default function MembersDirectoryClient({
   defaultCategory = "all",
   title = "Our Proud Members",
 }) {
+  const sentinelRef = useRef(null);
+  const requestSeqRef = useRef(0);
+  const fetchingNextRef = useRef(false);
   const [members, setMembers] = useState([]);
   const [facets, setFacets] = useState({
     classifications: [],
     propertyTypes: [],
     zones: [],
   });
-  const [loading, setLoading] = useState(true);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
   const [classification, setClassification] = useState("all");
   const [alphaSort, setAlphaSort] = useState("atoz");
@@ -186,12 +201,21 @@ export default function MembersDirectoryClient({
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
 
+  const hasMore = page < (pagination.totalPages || 1);
+
   const loadMembers = useCallback(async () => {
-    setLoading(true);
+    const seq = ++requestSeqRef.current;
+    const isAppend = page > 1;
+    if (isAppend) {
+      setLoadingMore(true);
+    } else {
+      setLoadingInitial(true);
+    }
+
     try {
       const qs = new URLSearchParams({
         page: String(page),
-        limit: "20",
+        limit: String(BATCH_SIZE),
         alphaSort,
         experienceSort,
         sortBy,
@@ -206,15 +230,34 @@ export default function MembersDirectoryClient({
         cache: "no-store",
       });
       const data = await res.json().catch(() => ({}));
+      if (seq !== requestSeqRef.current) return;
+
       if (res.ok) {
-        setMembers(data.items || []);
+        const nextItems = data.items || [];
+        setMembers((prev) => {
+          if (!isAppend) return nextItems;
+          const seen = new Set(prev.map((item) => String(item._id || item.name)));
+          const merged = [...prev];
+          for (const item of nextItems) {
+            const key = String(item._id || item.name);
+            if (!seen.has(key)) {
+              seen.add(key);
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
         setFacets(
           data.facets || { classifications: [], propertyTypes: [], zones: [] }
         );
         setPagination(data.pagination || { total: 0, totalPages: 1 });
       }
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        fetchingNextRef.current = false;
+        setLoadingInitial(false);
+        setLoadingMore(false);
+      }
     }
   }, [
     defaultCategory,
@@ -229,19 +272,48 @@ export default function MembersDirectoryClient({
   ]);
 
   useEffect(() => {
-    const t = setTimeout(loadMembers, 180);
+    const delay = page > 1 ? 0 : 150;
+    const t = setTimeout(loadMembers, delay);
     return () => clearTimeout(t);
-  }, [loadMembers]);
+  }, [loadMembers, page]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore || loadingInitial || loadingMore) return undefined;
+    if (typeof IntersectionObserver === "undefined") return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry?.isIntersecting && !fetchingNextRef.current) {
+          fetchingNextRef.current = true;
+          setPage((p) => p + 1);
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loadingInitial, loadingMore, members.length]);
+
+  const applyFilterChange = (updater) => {
+    requestSeqRef.current += 1;
+    fetchingNextRef.current = false;
+    setPage(1);
+    updater();
+  };
 
   const resetFilters = () => {
-    setSearch("");
-    setClassification("all");
-    setAlphaSort("atoz");
-    setPropertyType("all");
-    setZone("all");
-    setExperienceSort("asc");
-    setSortBy("alpha");
-    setPage(1);
+    applyFilterChange(() => {
+      setSearch("");
+      setClassification("all");
+      setAlphaSort("atoz");
+      setPropertyType("all");
+      setZone("all");
+      setExperienceSort("asc");
+      setSortBy("alpha");
+    });
   };
 
   const classificationOptions = mergeUniqueOptions(
@@ -264,7 +336,7 @@ export default function MembersDirectoryClient({
   );
 
   return (
-    <div className="space-y-8">
+    <div data-members-directory className="space-y-8">
       <div
         data-member-filters
         className="space-y-4 rounded-3xl border border-border bg-slate-100/75 p-5 shadow-xs sm:p-6"
@@ -278,10 +350,7 @@ export default function MembersDirectoryClient({
               { label: "Select One", value: "all" },
               ...classificationOptions.map((c) => ({ label: c, value: c })),
             ]}
-            onChange={(val) => {
-              setPage(1);
-              setClassification(val);
-            }}
+            onChange={(val) => applyFilterChange(() => setClassification(val))}
           />
 
           <MemberFilterPill
@@ -293,11 +362,12 @@ export default function MembersDirectoryClient({
               { label: "A to Z", value: "atoz" },
               { label: "Z to A", value: "ztoa" },
             ]}
-            onChange={(val) => {
-              setPage(1);
-              setSortBy("alpha");
-              setAlphaSort(val);
-            }}
+            onChange={(val) =>
+              applyFilterChange(() => {
+                setSortBy("alpha");
+                setAlphaSort(val);
+              })
+            }
           />
 
           <MemberFilterPill
@@ -308,10 +378,7 @@ export default function MembersDirectoryClient({
               { label: "Select One", value: "all" },
               ...propertyTypeOptions.map((p) => ({ label: p, value: p })),
             ]}
-            onChange={(val) => {
-              setPage(1);
-              setPropertyType(val);
-            }}
+            onChange={(val) => applyFilterChange(() => setPropertyType(val))}
           />
         </div>
 
@@ -325,10 +392,7 @@ export default function MembersDirectoryClient({
                 { label: "Select One", value: "all" },
                 ...zoneOptions.map((z) => ({ label: z, value: z })),
               ]}
-              onChange={(val) => {
-                setPage(1);
-                setZone(val);
-              }}
+              onChange={(val) => applyFilterChange(() => setZone(val))}
             />
           </div>
 
@@ -342,11 +406,12 @@ export default function MembersDirectoryClient({
                 { label: "Ascending", value: "asc" },
                 { label: "Descending", value: "desc" },
               ]}
-              onChange={(val) => {
-                setPage(1);
-                setSortBy("experience");
-                setExperienceSort(val);
-              }}
+              onChange={(val) =>
+                applyFilterChange(() => {
+                  setSortBy("experience");
+                  setExperienceSort(val);
+                })
+              }
             />
           </div>
         </div>
@@ -357,10 +422,9 @@ export default function MembersDirectoryClient({
             <Input
               placeholder={`Search ${title.toLowerCase()}...`}
               value={search}
-              onChange={(e) => {
-                setPage(1);
-                setSearch(e.target.value);
-              }}
+              onChange={(e) =>
+                applyFilterChange(() => setSearch(e.target.value))
+              }
               className="h-10 rounded-full bg-white pl-9"
             />
           </div>
@@ -374,14 +438,16 @@ export default function MembersDirectoryClient({
       </div>
 
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
+        <span data-members-count-label className="inline-flex items-center gap-1.5">
           <Users className="h-4 w-4 text-primary" />
-          Showing <strong className="text-foreground">{pagination.total}</strong>{" "}
+          Showing{" "}
+          <strong className="text-foreground">{members.length}</strong> of{" "}
+          <strong className="text-foreground">{pagination.total}</strong>{" "}
           verified member(s)
         </span>
       </div>
 
-      {loading ? (
+      {loadingInitial ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
             <div
@@ -519,27 +585,45 @@ export default function MembersDirectoryClient({
         </div>
       )}
 
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-4">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </Button>
-          <span className="px-3 text-sm text-muted-foreground">
-            Page {page} of {pagination.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= pagination.totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
+      {/* Infinite Scroll Sentinel & Batch Loading Indicator */}
+      {!loadingInitial && members.length > 0 && (
+        <div
+          ref={sentinelRef}
+          data-members-infinite-sentinel
+          className="flex flex-col items-center justify-center gap-3 pt-2"
+        >
+          {loadingMore && (
+            <div className="w-full space-y-5">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className="h-[388px] animate-pulse rounded-[24px] border border-[#cce4fa] bg-muted/40"
+                  />
+                ))}
+              </div>
+              <div className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <span>Loading more verified members...</span>
+              </div>
+            </div>
+          )}
+
+          {hasMore && !loadingMore && (
+            <div className="flex items-center justify-center gap-2 py-2 text-xs font-medium text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary/70" />
+              <span>Scroll down to load more members</span>
+            </div>
+          )}
+
+          {!hasMore && (
+            <p
+              data-members-all-loaded
+              className="rounded-full border border-border/80 bg-slate-50 px-4 py-1.5 text-xs font-medium text-muted-foreground"
+            >
+              Showing all {members.length} verified member(s)
+            </p>
+          )}
         </div>
       )}
     </div>
